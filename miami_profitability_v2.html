@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#163a5f"><title>نظام ربحية مستشفى ميامي</title>
+<style>
+:root{--navy:#163a5f;--ink:#17202a;--muted:#667085;--line:#dce3ea;--panel:#f5f8fb;--green:#087443;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.app{max-width:1250px;margin:auto;padding:14px}.hero{background:var(--navy);color:white;padding:22px;border-radius:18px;margin-bottom:14px}.hero h1{margin:0 0 7px;font-size:26px}.hero p{margin:0;line-height:1.8;color:#e5edf5}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #14283c0a}.card h2{font-size:18px;margin:0 0 12px}.muted,.hint{color:var(--muted);font-size:12px;line-height:1.8}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;line-height:1.6}input{width:100%;height:42px;margin-top:4px;border:1px solid #cbd5df;border-radius:9px;padding:7px 9px;font-size:16px;direction:ltr;text-align:right;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #dbeafe;border-color:#2563eb}.dept{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.dept h3{margin:0 0 9px;font-size:16px}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px;font-size:12px}th,td{border-bottom:1px solid #e8edf1;padding:8px;text-align:right;white-space:nowrap}th{background:#f7f9fb;color:#475467}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.kpi{background:var(--panel);padding:12px;border-radius:11px}.kpi small{display:block;color:var(--muted);font-size:12px}.kpi strong{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}.good{color:var(--green)}.bad{color:var(--red)}.note{padding:11px;border-radius:10px;background:#f4f7fa;line-height:1.8;font-size:13px;margin-top:10px}.warn{background:#fff1df;color:#7a3e00}.btn{border:0;background:var(--navy);color:white;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}.btn.secondary{background:#e9eef3;color:var(--navy)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.alloc input{width:90px}.sub{font-size:14px;margin:16px 0 8px}
+@media(max-width:720px){.grid4,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.app{padding:8px}.card{padding:12px}.hero{padding:17px}}
+@media(max-width:390px){.grid,.grid4{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body><main class="app">
+<header class="hero"><h1>نظام ربحية مستشفى ميامي</h1><p>تحليل شهري للإيرادات والتكاليف المباشرة والتكاليف الثابتة غير المباشرة، وربحية الأقسام ونقطة التعادل وسيناريوهات تحسين الأداء.</p></header>
+
+<section class="card"><h2>1. الإعدادات العامة</h2><div class="grid4">
+<label>أيام التشغيل شهريًا<input id="days" type="number" min="1" value="30"></label>
+<label>زيادة أسعار الخدمات %<input id="priceRise" type="number" min="0" value="0"></label>
+<label>زيادة حجم النشاط %<input id="volumeRise" type="number" min="0" value="0"></label>
+<label>زيادة مبيعات الصيدلية %<input id="pharmRise" type="number" min="0" value="0"></label>
+</div><p class="hint">كل القيم شهرية بالجنيه المصري ما لم يذكر خلاف ذلك. أدخل الرواتب والمصروفات المباشرة في القسم الذي يستفيد منها، ولا تكررها ضمن المصروفات غير المباشرة.</p></section>
+
+<section class="card"><h2>2. بيانات النشاط والتكاليف المباشرة لكل قسم</h2><p class="hint">التكلفة المباشرة تشمل رواتب العاملين التابعين للقسم والمصروفات الخاصة به. نسبة التكلفة المتغيرة مخصصة للمستهلكات أو التكاليف التي تتغير مع عدد الحالات، ولا تشمل الرواتب المدخلة منفصلة.</p>
+<div id="departments"></div></section>
+
+<section class="card"><h2>3. المصروفات الثابتة غير المباشرة المشتركة</h2><p class="hint">أدخل قيمة كل مصروف مرة واحدة، ثم وزّعه على الأقسام وفق أساس مناسب لطبيعة المصروف. يجب أن يبلغ مجموع نسب التوزيع لكل بند 100% حتى يتم تحميله بالكامل. يمكن تخصيص صفر لقسم لا يستفيد من البند.</p>
+<div class="tablewrap"><table><thead id="indirectHead"></thead><tbody id="indirectBody"></tbody></table></div>
+<div id="allocationStatus" class="note"></div></section>
+
+<section class="card"><h2>4. النتيجة الإجمالية الشهرية</h2><div id="summary" class="kpis"></div><div id="totalNote" class="note"></div></section>
+<section class="card"><h2>5. ربحية كل قسم ونقطة التعادل</h2><div class="tablewrap"><table><thead><tr><th>القسم</th><th>الإيراد</th><th>تكلفة متغيرة</th><th>تكلفة مباشرة ثابتة</th><th>ربح قبل المشترك</th><th>نصيبه غير المباشر</th><th>الربح بعد التحميل</th><th>نقطة التعادل</th></tr></thead><tbody id="results"></tbody></table></div>
+<p class="hint">الربح قبل المشترك يوضح مساهمة القسم بعد تكاليفه المباشرة. الربح بعد التحميل يستخدم لأغراض تقييم تكلفة القسم بعد نصيبه من الخدمات المركزية.</p></section>
+
+<section class="card"><h2>6. سيناريو تحسين الربحية</h2><p class="hint">السيناريو يطبق زيادات الأسعار والحجم على الأقسام الطبية، وزيادة المبيعات على الصيدلية، مع ثبات نسب التكاليف المتغيرة والتكاليف المباشرة الثابتة والمصروفات غير المباشرة.</p><div id="scenario" class="kpis"></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>القسم</th><th>الربح الحالي بعد التحميل</th><th>الربح المتوقع</th><th>الفرق</th></tr></thead><tbody id="scenarioRows"></tbody></table></div></section>
+
+<section class="card"><h2>7. ضوابط محاسبية</h2><ul class="hint">
+<li>رواتب العاملين التابعين لقسم بعينه تُسجل تكلفة مباشرة لذلك القسم، حتى لو كانت رواتب إشرافية أو إدارية داخل القسم.</li>
+<li>رواتب الإدارة المركزية والخدمات التي تخدم أكثر من قسم تُسجل ضمن غير المباشر.</li>
+<li>التكلفة المتغيرة لا تكرر أي بند تم إدخاله ضمن التكاليف المباشرة.</li>
+<li>أساس توزيع المصروف غير المباشر يجب أن يعكس سبب الاستفادة منه؛ لا تستخدم نسبة واحدة لجميع البنود تلقائيًا.</li>
+<li>إجمالي ربح المستشفى = مجموع أرباح الأقسام قبل تحميل غير المباشر − إجمالي غير المباشر. تغيير نسب التوزيع يغير ربحية الأقسام بعد التحميل ولا يغير إجمالي ربح المستشفى إذا اكتمل التوزيع.</li>
+<li>لا تشمل النتائج الضرائب أو فوائد التمويل أو الإهلاك إلا إذا أُدخلت ضمن بنود التكلفة المناسبة.</li></ul>
+<div class="actions"><button class="btn" onclick="window.print()">طباعة التقرير</button><button class="btn secondary" onclick="resetAllocations()">إعادة نسب التوزيع الافتراضية</button></div></section>
+</main>
+<script>
+'use strict';
+const names=['العمليات والداخلي','العناية المركزة','الحضانة','العيادات','المعمل','الأشعة','الطوارئ','الصيدلية'];
+const defaults=[
+ {q:7,p:3000,v:60,pay:45000,other:0},{q:4,p:0,v:60,pay:80000,other:0},
+ {q:2,p:0,v:60,pay:50000,other:0},{q:20,p:0,v:20,pay:15000,other:0},
+ {q:40,p:0,v:40,pay:30000,other:0},{q:0,p:0,v:30,pay:30000,other:0},
+ {q:0,p:0,v:50,pay:50000,other:0},{q:0,p:0,v:80,pay:20000,other:0}
+];
+const indirect=[
+ {name:'الإدارة العامة والمحاسبة',amount:75000,base:'مزيج الإيرادات / النشاط',shares:[15,15,8,12,12,10,15,13]},
+ {name:'الكهرباء والطاقة',amount:75000,base:'الاستهلاك أو الأحمال وساعات التشغيل',shares:[22,20,10,5,10,15,12,6]},
+ {name:'المياه',amount:20000,base:'الاستهلاك أو المساحة',shares:[15,15,8,10,12,8,20,2]},
+ {name:'الأمن',amount:25000,base:'المساحة وطبيعة التشغيل',shares:[15,15,8,8,8,8,25,3]},
+ {name:'النظافة والخدمات',amount:25000,base:'المساحة المستخدمة',shares:[18,15,8,12,10,8,20,1]},
+ {name:'الاتصالات والإنترنت',amount:20000,base:'الاستخدام الفعلي',shares:[10,10,5,15,15,10,15,12]},
+ {name:'الغسيل والتعقيم المركزي',amount:20000,base:'حجم الاستخدام',shares:[35,20,10,0,5,0,25,2]},
+ {name:'التخلص من النفايات الطبية',amount:30000,base:'حجم النفايات / عدد الحالات',shares:[20,18,8,8,12,8,22,4]},
+ {name:'أجور الأطباء المقيمين المركزية',amount:30000,base:'عدد النوبتجيات أو ساعات التغطية',shares:[20,18,10,5,10,8,24,5]},
+ {name:'الضيافة والخدمات العامة',amount:25000,base:'عدد العاملين / النشاط',shares:[15,15,8,10,10,8,20,11]}
+];
+const money=n=>Math.round(n||0).toLocaleString('ar-EG')+' ج.م';
+const num=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+const pct=x=>Math.max(0,Math.min(100,x))/100;
+function build(){
+ document.getElementById('departments').innerHTML=names.map((n,i)=>{let d=defaults[i];return `<div class="dept"><h3>${n}</h3><div class="grid4">
+ <label>${i===7?'المبيعات الشهرية':'الحالات يوميًا'}<input id="q${i}" type="number" min="0" value="${d.q}"></label>
+ <label>${i===7?'هامش الربح الإجمالي %':'متوسط إيراد الحالة'}<input id="p${i}" type="number" min="0" value="${i===7?20:d.p}"></label>
+ <label>${i===7?'—':'التكلفة المتغيرة %'}<input id="v${i}" type="number" min="0" max="100" value="${d.v}" ${i===7?'disabled':''}></label>
+ <label>رواتب القسم شهريًا<input id="pay${i}" type="number" min="0" value="${d.pay}"></label>
+ <label>مصروفات مباشرة أخرى شهريًا<input id="other${i}" type="number" min="0" value="${d.other}"></label>
+ </div></div>`}).join('');
+ document.getElementById('indirectHead').innerHTML='<tr><th>بند المصروف</th><th>المبلغ الشهري</th><th>أساس التوزيع المقترح</th>'+names.map(n=>`<th>${n} %</th>`).join('')+'<th>الموزع %</th></tr>';
+ document.getElementById('indirectBody').innerHTML=indirect.map((r,i)=>`<tr><td>${r.name}</td><td><input id="ia${i}" type="number" min="0" value="${r.amount}"></td><td>${r.base}</td>${r.shares.map((s,j)=>`<td class="alloc"><input id="s${i}_${j}" type="number" min="0" max="100" value="${s}"></td>`).join('')}<td id="sum${i}">—</td></tr>`).join('');
+ document.querySelectorAll('input').forEach(x=>x.addEventListener('input',calculate));calculate();
+}
+function resetAllocations(){indirect.forEach((r,i)=>r.shares.forEach((s,j)=>document.getElementById(`s${i}_${j}`).value=s));calculate();}
+function calculate(){
+ const days=Math.max(1,Math.floor(num('days')||30)), pr=num('priceRise')/100, vr=num('volumeRise')/100, phr=num('pharmRise')/100;
+ let totalRev=0,totalVariable=0,totalDirect=0,totalIndirect=0,allocationOK=true;
+ const allocated=Array(8).fill(0), rows=[];
+ indirect.forEach((r,i)=>{let amount=num('ia'+i),sum=0;for(let j=0;j<8;j++){let share=num(`s${i}_${j}`);sum+=share;allocated[j]+=amount*pct(share)}document.getElementById('sum'+i).textContent=sum.toFixed(1)+'%';if(Math.abs(sum-100)>.05)allocationOK=false;totalIndirect+=amount;});
+ for(let i=0;i<8;i++){
+  let q=num('q'+i),p=num('p'+i),v=i===7?0:pct(num('v'+i)),pay=num('pay'+i),other=num('other'+i);
+  let revenue=i===7?q:q*p*days, variable=i===7?revenue*(1-pct(p)):revenue*v;
+  let direct=pay+other, before=revenue-variable-direct, after=before-allocated[i];
+  let perUnit=i===7?pct(p):p*(1-v), be=perUnit>0?(direct+allocated[i])/perUnit:null;
+  let projectedRevenue=i===7?revenue*(1+phr):revenue*(1+pr)*(1+vr);
+  let projectedVariable=i===7?projectedRevenue*(1-pct(p)):projectedRevenue*v;
+  let projectedBefore=projectedRevenue-projectedVariable-direct, projectedAfter=projectedBefore-allocated[i];
+  rows.push({name:names[i],revenue,variable,direct,before,indirect:allocated[i],after,be,projectedAfter});
+  totalRev+=revenue;totalVariable+=variable;totalDirect+=direct;
+ }
+ let profitBefore=totalRev-totalVariable-totalDirect,profit=profitBefore-totalIndirect;
+ let totalAllocated=allocated.reduce((a,b)=>a+b,0);
+ document.getElementById('summary').innerHTML=[
+ ['إجمالي الإيرادات',money(totalRev),''],['التكاليف المتغيرة',money(totalVariable),''],['التكاليف المباشرة الثابتة',money(totalDirect),''],['إجمالي غير المباشرة',money(totalIndirect),''],
+ ['الربح قبل غير المباشرة',money(profitBefore),profitBefore>=0?'good':'bad'],['صافي ربح المستشفى',money(profit),profit>=0?'good':'bad'],['إجمالي التكاليف',money(totalVariable+totalDirect+totalIndirect),''],['هامش صافي الربح',((totalRev?profit/totalRev:0)*100).toFixed(1)+'%','']
+ ].map(([a,b,c])=>`<div class="kpi"><small>${a}</small><strong class="${c}">${b}</strong></div>`).join('');
+ document.getElementById('totalNote').className='note '+(allocationOK?'':'warn');
+ document.getElementById('totalNote').innerHTML=`إجمالي المصروفات غير المباشرة: <b>${money(totalIndirect)}</b> — إجمالي ما تم تحميله على الأقسام: <b>${money(totalAllocated)}</b>.<br>`+(allocationOK?'نسب توزيع كل بند مكتملة (100%). مجموع ربح الأقسام بعد التحميل يطابق صافي ربح المستشفى.':'تنبيه: يوجد بند أو أكثر لا يساوي مجموع نسب توزيعه 100%. لذلك قد لا تتطابق ربحية الأقسام بعد التحميل مع صافي ربح المستشفى. راجع عمود «الموزع %».');
+ document.getElementById('allocationStatus').className='note '+(allocationOK?'':'warn');
+ document.getElementById('allocationStatus').textContent=allocationOK?'تم التحقق: جميع بنود المصروفات غير المباشرة موزعة بالكامل.':'توجد نسب توزيع غير مكتملة أو زائدة. يجب مراجعة كل بند على حدة قبل اعتماد التقرير.';
+ document.getElementById('results').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${money(r.revenue)}</td><td>${money(r.variable)}</td><td>${money(r.direct)}</td><td class="${r.before>=0?'good':'bad'}">${money(r.before)}</td><td>${money(r.indirect)}</td><td class="${r.after>=0?'good':'bad'}">${money(r.after)}</td><td>${r.be===null?'غير متاح':Math.ceil(r.be).toLocaleString('ar-EG')+(r.name==='الصيدلية'?' جنيه مبيعات':' حالة')}</td></tr>`).join('')+`<tr><th>الإجمالي</th><th>${money(totalRev)}</th><th>${money(totalVariable)}</th><th>${money(totalDirect)}</th><th>${money(profitBefore)}</th><th>${money(totalIndirect)}</th><th>${money(profit)}</th><th>—</th></tr>`;
+ let projected=rows.reduce((s,r)=>s+r.projectedAfter,0),delta=projected-profit,projectedRev=rows.reduce((s,r)=>s+(r.name==='الصيدلية'?r.revenue*(1+phr):r.revenue*(1+pr)*(1+vr)),0);
+ document.getElementById('scenario').innerHTML=[['الإيراد المتوقع',money(projectedRev),''],['صافي الربح المتوقع',money(projected),projected>=0?'good':'bad'],['التغير في الربح', (delta>=0?'+':'−')+money(Math.abs(delta)),delta>=0?'good':'bad'],['هامش الربح المتوقع',(projectedRev?projected/projectedRev*100:0).toFixed(1)+'%','']].map(([a,b,c])=>`<div class="kpi"><small>${a}</small><strong class="${c}">${b}</strong></div>`).join('');
+ document.getElementById('scenarioRows').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${money(r.after)}</td><td class="${r.projectedAfter>=0?'good':'bad'}">${money(r.projectedAfter)}</td><td class="${r.projectedAfter-r.after>=0?'good':'bad'}">${money(r.projectedAfter-r.after)}</td></tr>`).join('')+`<tr><th>الإجمالي</th><th>${money(profit)}</th><th>${money(projected)}</th><th>${money(delta)}</th></tr>`;
+}
+build();
+</script></body></html>
